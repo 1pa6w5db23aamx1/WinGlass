@@ -14,7 +14,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
-      - run: Remove-Item -Recurse -Force .cargo
       # Self-build: no updater artifacts, and the app must not pull the original author's binaries.
       - shell: pwsh
         run: |
