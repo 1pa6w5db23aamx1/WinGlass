@@ -1,4 +1,4 @@
-name: release
+﻿name: release
 on:
   push:
     tags: ["v*"]
@@ -14,16 +14,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
-      # The local build cache path (C:/BuildCache) is for the dev machine only.
       - run: Remove-Item -Recurse -Force .cargo
+      # Self-build: no updater artifacts, and the app must not pull the original author's binaries.
+      - shell: pwsh
+        run: |
+          $p = "src-tauri/tauri.conf.json"
+          $j = Get-Content $p -Raw | ConvertFrom-Json
+          $j.bundle.createUpdaterArtifacts = $false
+          $j.plugins.updater.endpoints = @("https://invalid.invalid/latest.json")
+          $j | ConvertTo-Json -Depth 20 | Set-Content $p -Encoding utf8
       - run: npm ci
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: WinGlass ${{ github.ref_name }}
-          releaseDraft: false
-          includeUpdaterJson: true
+          releaseName: WinGlass selfbuild ${{ github.ref_name }}
+          releaseDraft: true
+          includeUpdaterJson: false
